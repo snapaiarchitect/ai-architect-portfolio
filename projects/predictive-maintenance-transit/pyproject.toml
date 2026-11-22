@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.9"
 license = {text = "MIT"}
 authors = [
-    {name = "Sierra Napier", email = "sierra.napier430@gmail.com"}
+    {name = "Sierra Napier", email = "alerts@goaiarchitect.com"}
 ]
 dependencies = [
     "pandas>=1.5.0",
@@ -37,9 +37,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://snapaiarchitect.github.io/ai-architect-portfolio"
+Homepage = "https://goaiarchitect.com"
 Repository = "https://github.com/snapaiarchitect/ai-architect-portfolio"
-Documentation = "https://snapaiarchitect.github.io/ai-architect-portfolio/projects/predictive-maintenance-transit/"
+Documentation = "https://goaiarchitect.com/projects/predictive-maintenance-transit/"
 
 [tool.setuptools.packages.find]
 where = ["src"]

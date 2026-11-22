@@ -71,6 +71,8 @@ jobs:
             --exclude "^http://www\.w3\.org/"
             --exclude "^https://goaiarchitect\.com/"
             './**/*.html'
+            './README.md'
+            './docs/*.md'
           output: lychee/out.md
           fail: true
         env:

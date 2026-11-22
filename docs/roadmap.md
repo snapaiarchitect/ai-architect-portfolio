@@ -4,7 +4,7 @@ Last updated 2026-11-18. Items are ordered within each group; nothing here is a 
 
 ## Featured now
 1. GMI Savings Tracker (ten tab cards and the live demo).
-2. GenAI Engineering (`snapaiarchitect/genai-engineering`), figures quoted from its generated README.
+2. GenAI Engineering (repository private for now), figures quoted from its generated README.
 3. Mobility Data Analytics (`snapaiarchitect/mobility-data`), shown as "refresh pending" with no figures.
 
 ## Next

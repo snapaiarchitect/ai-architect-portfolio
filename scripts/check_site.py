@@ -8,8 +8,13 @@ Usage:
 Rules (the tag in brackets is printed with every failure):
   LOCAL_REF     every local href/src in every HTML file resolves to a file
   IFRAME_TITLE  every <iframe> has a non-empty title
-  FORBIDDEN     no 'goaiarchitect.io', 'localhost', '127.0.0.1' in HTML
-                (files under projects/ are excluded from this rule)
+  FORBIDDEN     no 'goaiarchitect.io', 'localhost', '127.0.0.1', 'side-hustle',
+                a bare calendly.com link or the old snapaiarchitect.github.io
+                address in HTML (files under projects/ are excluded), and on
+                every page including projects/: no old 'gosidehustlesisi'
+                account, no gmail.com address (use alerts@goaiarchitect.com)
+                and no links to private repositories
+  EMPTY_HREF    no href="#" placeholder links (files under projects/ excluded)
   CDN_VERSION   every external <script src> pins an exact version
                 (no @latest, no /latest/, no major-only range like @3 or @3.5)
   CANONICAL     canonical and og:url, when present, start with
@@ -29,7 +34,20 @@ import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 
 SITE = "https://goaiarchitect.com"
-FORBIDDEN = ("goaiarchitect.io", "localhost", "127.0.0.1")
+FORBIDDEN = ("goaiarchitect.io", "localhost", "127.0.0.1", "side-hustle",
+             'calendly.com"', "snapaiarchitect.github.io")
+# Checked on every HTML page, projects/ included: (label, regex)
+FORBIDDEN_ALL = (
+    ("old account gosidehustlesisi", re.compile(r"gosidehustlesisi")),
+    ("gmail.com address", re.compile(r"[\w.+-]+@gmail\.com")),
+    ("private repo EVO3-Ecosystem/gmi-savings-tracker-v3",
+     re.compile(r"github\.com/EVO3-Ecosystem/gmi-savings-tracker-v3", re.I)),
+    ("private repo EVO3-Ecosystem/ai-architect",
+     re.compile(r"github\.com/EVO3-Ecosystem/ai-architect(?![\w-])", re.I)),
+    ("private repo snapaiarchitect/genai-engineering",
+     re.compile(r"github\.com/snapaiarchitect/genai-engineering", re.I)),
+)
+EMPTY_HREF = re.compile(r"""href\s*=\s*["']#["']""")
 SKIP_DIRS = {".git", "node_modules", ".github"}
 SKIP_SCHEMES = ("http:", "https:", "//", "mailto:", "tel:", "javascript:",
                 "data:", "sms:", "blob:", "about:")
@@ -141,8 +159,16 @@ def check(root):
             for label, val in (("canonical", p.canonical), ("og:url", p.og_url)):
                 if val is not None and not (val == SITE or val.startswith(SITE + "/")):
                     fail("CANONICAL", name, "%s is '%s', expected %s/..." % (label, val, SITE))
+            n = len(EMPTY_HREF.findall(text))
+            if n:
+                fail("EMPTY_HREF", name, 'has %d href="#" placeholder link(s)' % n)
             if name == "index.html" and p.canonical is None:
                 fail("CANONICAL", name, "missing <link rel=\"canonical\">")
+
+        for label, rx in FORBIDDEN_ALL:
+            n = len(rx.findall(text))
+            if n:
+                fail("FORBIDDEN", name, "contains %s (%d times)" % (label, n))
 
         for src in p.scripts:
             if not re.match(r"(https?:)?//", src):
@@ -251,7 +277,8 @@ BREAKS = {  # rule -> {file: new content}
     "FORBIDDEN": {"about.html": '<a href="https://goaiarchitect.io/">x</a> http://localhost:3000'},
     "CDN_VERSION": {"about.html": '<script src="https://cdn.jsdelivr.net/npm/foo@latest/a.js"></script>'
                                   '<script src="https://cdn.jsdelivr.net/npm/bar@3/a.js"></script>'},
-    "CANONICAL": {"about.html": '<link rel="canonical" href="https://gosidehustlesisi.github.io/about.html">'},
+    "CANONICAL": {"about.html": '<link rel="canonical" href="https://example.github.io/about.html">'},
+    "EMPTY_HREF": {"about.html": '<a href="#">soon</a>'},
     "SITEMAP": {"sitemap.xml": CLEAN["sitemap.xml"].replace("about.html", "missing.html")},
     "ROBOTS": {"robots.txt": "User-agent: *\nAllow: /\n"},
 }
@@ -283,6 +310,30 @@ def selftest():
             hit = rule in rules and rules == {rule}
             print("break %-12s: %s (got %s)" % (rule, "PASS" if hit else "FAIL", sorted(rules)))
             ok &= hit
+        # FORBIDDEN_ALL also applies under projects/
+        for label, content in (
+                ("old-account", '<a href="https://github.com/gosidehustlesisi">x</a>'),
+                ("gmail", '<a href="mailto:someone@gmail.com">x</a>'),
+                ("private-repo", '<a href="https://github.com/EVO3-Ecosystem/ai-architect">x</a>'),
+                ("side-hustle", '<a href="side-hustle.html">x</a>')):
+            d = os.path.join(tmp, "f_" + label)
+            write_tree(d, CLEAN)
+            target = "about.html" if label == "side-hustle" else "projects/p/index.html"
+            write_tree(d, {target: content})
+            r = {f[0] for f in check(d)}
+            # side-hustle.html also fails LOCAL_REF (file missing); both are expected
+            want = {"FORBIDDEN", "LOCAL_REF"} if label == "side-hustle" else {"FORBIDDEN"}
+            print("break %-12s: %s (got %s)" % ("F:" + label, "PASS" if r == want else "FAIL", sorted(r)))
+            ok &= r == want
+        # a public org link and the -portfolio repo must stay allowed
+        d = os.path.join(tmp, "f_allowed")
+        write_tree(d, CLEAN)
+        write_tree(d, {"projects/p/index.html": '<a href="https://github.com/EVO3-Ecosystem">o</a>'
+                       '<a href="https://github.com/EVO3-Ecosystem/ai-architect-portfolio">p</a>'
+                       '<a href="mailto:alerts@goaiarchitect.com">m</a>'})
+        r = {f[0] for f in check(d)}
+        print("allow %-12s: %s" % ("public-links", "PASS" if not r else "FAIL %s" % r))
+        ok &= not r
         d = os.path.join(tmp, "missing_sitemap")
         write_tree(d, CLEAN)
         os.remove(os.path.join(d, "sitemap.xml"))
