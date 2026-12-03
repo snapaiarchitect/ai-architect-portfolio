@@ -6,14 +6,14 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
     <title>GMI Savings Tracker: Case Study | Sierra Napier</title>
-    <meta name="description" content="Case study: an independent prototype that checks Maryland's reported GMI savings against what the State paid, using only open data and 143 stop checks.">
+    <meta name="description" content="Case study: an independent prototype that checks Maryland's reported GMI savings against what the State paid, using only open data and 145 stop checks.">
     <link rel="canonical" href="https://goaiarchitect.com/projects/gmi-savings-tracker/">
     <meta property="og:title" content="GMI Savings Tracker: Case Study">
     <meta property="og:description" content="Did Maryland's reported GMI savings show up in what the State paid? An independent prototype built only from open data.">
     <meta property="og:url" content="https://goaiarchitect.com/projects/gmi-savings-tracker/">
     <meta property="og:type" content="article">
     <meta property="og:image" content="https://goaiarchitect.com/assets/og-image.png">
-    <meta property="og:image:alt" content="Sierra Napier, GMI Savings Tracker case study. 1.29M rows, 6 datasets, 10 tabs, 62 marts, 143 of 143 checks passed.">
+    <meta property="og:image:alt" content="Sierra Napier, GMI Savings Tracker case study. 1.29M rows, 6 datasets, 11 tabs, 63 marts, 145 of 145 checks passed.">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="GMI Savings Tracker: Case Study">
     <meta name="twitter:description" content="Independent prototype checking Maryland's reported GMI savings against State payments, built only from open data.">
@@ -101,7 +101,7 @@
         <div class="container">
             <article class="prose">
                 <h1>GMI Savings Tracker: case study</h1>
-                <p class="byline">By Sierra Napier, MPA/MPH. Data as of Nov 13, 2026 (portal updated Nov 9, 2026).</p>
+                <p class="byline">By Sierra Napier, MPA/MPH. Data as of Nov 19, 2026 (portal updated Nov 9, 2026); tracker release 4.0.0.</p>
 
                 <p class="lead">Bottom line: payments to the vendors tied to GMI fell in 5 of the 12 areas checked. That is evidence, not proof. The reported savings are not verified, and the rest of the picture needs agency records.</p>
 
@@ -111,9 +111,9 @@
 
                 <ul class="stats" aria-label="Project at a glance">
                     <li><strong>1.29M</strong><span>rows from 6 State datasets</span></li>
-                    <li><strong>143 of 143</strong><span>stop checks pass</span></li>
+                    <li><strong>145 of 145</strong><span>stop checks pass</span></li>
                     <li><strong>77</strong><span>published tables</span></li>
-                    <li><strong>10</strong><span>dashboard tabs</span></li>
+                    <li><strong>11</strong><span>dashboard tabs</span></li>
                 </ul>
 
                 <p>
@@ -131,9 +131,9 @@
 
                 <h2 id="method">The method</h2>
                 <h3>Build the data</h3>
-                <p>Six State datasets, 1.29M rows in all, were downloaded and checked against the portal's own counts and totals. They were loaded into DuckDB in layers: raw, reviewed rules, core, and 62 SQL marts. The result is published as 77 tables and a static dashboard with 10 tabs.</p>
+                <p>Six State datasets, 1.29M rows in all, were downloaded and checked against the portal's own counts and totals. They were loaded into DuckDB in layers: raw, reviewed rules, core, and 63 SQL marts. The result is published as 84 tables and a static dashboard with 11 tabs.</p>
                 <h3>Stop checks</h3>
-                <p>143 of 143 stop checks pass. Nothing publishes unless every check passes.</p>
+                <p>145 of 145 stop checks pass. Nothing publishes unless every check passes.</p>
                 <h3>Reconcile to official sources</h3>
                 <ul>
                     <li>Every actual year, FY2017 to FY2025, reconciles with DBM's printed budget books. Statewide totals are within 0.008%, and 99.3% to 100% of programs match to the dollar.</li>

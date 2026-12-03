@@ -4,7 +4,7 @@
 Reads the tracker's published tables (site_data/*.csv of EVO3-Ecosystem/gmi-savings-tracker-v3) and writes
 charts/gmi_<tab>.html, one page per tracker tab. Every figure in a title is computed from the data here, never typed.
 
-    python scripts/build_gmi_charts.py /path/to/gmi-savings-tracker-v3/site_data
+    python scripts/build_gmi_charts.py /path/to/gmi-savings-tracker-v3/site_data [--as-of YYYY-MM-DD] [--version v4] [--out DIR]
 """
 import json
 import sys
@@ -13,10 +13,26 @@ from pathlib import Path
 
 import pandas as pd
 
-SRC = Path(sys.argv[1] if len(sys.argv) > 1 else "site_data")
-OUT = Path(__file__).resolve().parent.parent / "charts"
-AS_OF = "2026-11-13"
-SOURCE = f"Source: Maryland Open Data Portal via the GMI Savings Tracker (testing ground v3), data as of {AS_OF}"
+import argparse
+
+_ap = argparse.ArgumentParser(description="Build charts/gmi_*.html from the tracker's site_data/")
+_ap.add_argument("site_data", nargs="?", default="site_data", help="path to the tracker's site_data/ folder")
+_ap.add_argument("--as-of", help="data as-of date (YYYY-MM-DD); default: read from site_data/snapshot.json")
+_ap.add_argument("--version", default="v4", help="tracker version label shown in the source line")
+_ap.add_argument("--out", help="output folder (default: charts/ next to this script)")
+_args = _ap.parse_args()
+SRC = Path(_args.site_data)
+OUT = Path(_args.out) if _args.out else Path(__file__).resolve().parent.parent / "charts"
+
+
+def _as_of_from_snapshot():
+    """The pipeline export id in snapshot.json starts with the run date, e.g. 20261119T123559Z."""
+    export = json.loads((SRC / "snapshot.json").read_text())["export"]
+    return f"{export[0:4]}-{export[4:6]}-{export[6:8]}"
+
+
+AS_OF = _args.as_of or _as_of_from_snapshot()
+SOURCE = f"Source: Maryland Open Data Portal via the GMI Savings Tracker ({_args.version}), data as of {AS_OF}"
 GOLD, CYAN, CYAN_HI, GREEN, RED, MUTED = "#f59e0b", "#06b6d4", "#22d3ee", "#22c55e", "#f87171", "#64748b"
 PALETTE = [GOLD, CYAN, "#a78bfa", "#34d399", "#f472b6", "#60a5fa", "#fbbf24"]
 # Second (non-colour) channel for series that are told apart by colour: Plotly fill patterns, one per series index.
@@ -210,30 +226,49 @@ OVER_ANIM = """
 """
 
 
+def complete_years(df):
+    """Rows of completed fiscal years. From v4 the tracker also publishes the open year, flagged partial_year
+    (fiscal year to date, FYTD); it is never compared with a full year or used in a headline."""
+    if "partial_year" in df.columns:
+        return df[~df.partial_year.astype(str).str.lower().eq("true")]
+    return df
+
+
 def over():
     t = read("totals_by_fy")
+    full = complete_years(t)
+    part = t.drop(full.index)
     d = {"fy": t.fiscal_year.tolist(), "b": (t.total_payments / 1e9).round(3).tolist(),
-         "rec": t.payment_records.tolist(), "ven": t.vendors.tolist(), "ag": t.agencies.tolist()}
-    first, last = t.iloc[0], t.iloc[-1]
+         "rec": t.payment_records.tolist(), "ven": t.vendors.tolist(), "ag": t.agencies.tolist(),
+         "fytd": [int(y) for y in part.fiscal_year], "last": int(full.fiscal_year.iloc[-1])}
+    first, last = full.iloc[0], full.iloc[-1]
     title = f"State payments grew from {money(first.total_payments)} in FY{int(first.fiscal_year)} to {money(last.total_payments)} in FY{int(last.fiscal_year)}"
     sub = "Total payments by Maryland State fiscal year (July 1 to June 30), nominal dollars. Hover a bar for records, agencies and vendors."
+    if len(part):
+        p0 = part.iloc[0]
+        sub += (f" FY{int(p0.fiscal_year)} is the open year: {money(p0.total_payments)} fiscal year to date (FYTD),"
+                " drawn hollow and never compared with a full year.")
     js = """
-var op = D.fy.map(function(y){return y===2026?0.65:1;});
-var tr = {type:'bar', x:D.fy, y:D.b, marker:{color:GOLD, opacity:op, line:{color:'#0a0e1a',width:1}},
+var op = D.fy.map(function(y){return y===D.last?0.65:1;});
+var isP = D.fy.map(function(y){return D.fytd.indexOf(y)>=0;});
+var tr = {type:'bar', x:D.fy, y:D.b, marker:{color:D.fy.map(function(y,i){return isP[i]?'rgba(0,0,0,0)':GOLD;}), opacity:op,
+  line:{color:D.fy.map(function(y,i){return isP[i]?GOLD:'#0a0e1a';}),width:D.fy.map(function(y,i){return isP[i]?2:1;})}},
   customdata:D.fy.map(function(y,i){return [D.rec[i],D.ag[i],D.ven[i]];}),
   hovertemplate:'<b>FY%{x}</b><br>$%{y:.1f}B paid<br>%{customdata[0]:,} payment records<br>%{customdata[1]} agencies, %{customdata[2]:,} vendors<extra></extra>'};
-var i22=D.fy.indexOf(2022), i26=D.fy.indexOf(2026);
+var i22=D.fy.indexOf(2022), i26=D.fy.indexOf(D.last);
+var fyAnn = D.fytd.map(function(y){var i=D.fy.indexOf(y);return {x:y,y:D.b[i],ax:0,ay:-40,text:'FY'+y+' FYTD<br>(open year)',showarrow:true,arrowcolor:'#94a3b8',font:{size:11,color:'#94a3b8'}};});
 var layout = merge(base,{
   xaxis:{dtick:1, tickprefix:'FY', tickangle:-45}, yaxis:{title:{text:'$ billions'}, ticksuffix:'B', tickprefix:'$', rangemode:'tozero'}, showlegend:false,
   annotations:[
    {x:2022,y:D.b[i22],ax:-70,ay:-60,text:'FY2022 as published includes a second<br>$874.5M block (a source issue the<br>tracker reports, not a saving)',showarrow:true,arrowcolor:'#94a3b8',font:{size:11,color:'#94a3b8'},align:'left'},
-   {x:2026,y:D.b[i26],ax:-20,ay:-46,text:'Latest year<br>in the data',showarrow:true,arrowcolor:'#94a3b8',font:{size:11,color:'#94a3b8'}}]
+   {x:D.last,y:D.b[i26],ax:-20,ay:-46,text:'Latest full year<br>in the data',showarrow:true,arrowcolor:'#94a3b8',font:{size:11,color:'#94a3b8'}}].concat(fyAnn)
 });
 draw([tr],layout);
 """ + OVER_ANIM
-    tb = table(f"Total payments by fiscal year, all {len(t)} years plotted (nominal dollars)",
+    tb = table(f"Total payments by fiscal year, all {len(t)} years plotted (nominal dollars; FYTD marks the open year)",
                ["Fiscal year", "Total payments ($ billions)", "Payment records", "Agencies", "Vendors"],
-               [[int(a), b, c, e, f] for a, b, c, e, f in zip(d["fy"], d["b"], d["rec"], d["ag"], d["ven"])], plotted=(1,))
+               [[f"{int(a)} FYTD" if int(a) in d["fytd"] else int(a), b, c, e, f]
+                for a, b, c, e, f in zip(d["fy"], d["b"], d["rec"], d["ag"], d["ven"])], plotted=(1,))
     ctl = ('  <div class="ctl"><span id="plst" role="status" aria-live="polite"></span>'
            '<button id="play" type="button">Play build-up by year</button></div>\n')
     write("over", title, sub, js, d, tb, ctl=ctl)
@@ -382,7 +417,7 @@ draw([wide,rng,a,mid],layout);
 
 
 def vend():
-    m = read("d_multi")
+    m = complete_years(read("d_multi"))
     y = int(m.fiscal_year.max())
     v = m[m.fiscal_year == y].sort_values("spend", ascending=False)
     top = v.head(20).iloc[::-1]

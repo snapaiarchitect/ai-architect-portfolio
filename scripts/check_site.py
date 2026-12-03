@@ -9,8 +9,10 @@ Rules (the tag in brackets is printed with every failure):
   LOCAL_REF     every local href/src in every HTML file resolves to a file
   IFRAME_TITLE  every <iframe> has a non-empty title
   FORBIDDEN     no 'goaiarchitect.io', 'localhost', '127.0.0.1', 'side-hustle',
-                a bare calendly.com link or the old snapaiarchitect.github.io
-                address in HTML (files under projects/ are excluded), and on
+                a bare calendly.com link, the old snapaiarchitect.github.io
+                address, or a retired GMI tracker label ("testing ground v3",
+                v3 commit 9c5400e, the retired v1 site) in HTML (files under
+                projects/ are excluded), and on
                 every page including projects/: no old 'gosidehustlesisi'
                 account, no gmail.com address (use alerts@goaiarchitect.com)
                 and no links to private repositories
@@ -35,7 +37,9 @@ from html.parser import HTMLParser
 
 SITE = "https://goaiarchitect.com"
 FORBIDDEN = ("goaiarchitect.io", "localhost", "127.0.0.1", "side-hustle",
-             'calendly.com"', "snapaiarchitect.github.io")
+             'calendly.com"', "snapaiarchitect.github.io",
+             # Retired GMI tracker labels: the live tracker is release 4.0.0 (Nov 20, 2026); the v1 site no longer publishes.
+             "testing ground v3", "testing ground (v3)", "9c5400e", "github.io/gmi-savings-tracker/")
 # Checked on every HTML page, projects/ included: (label, regex)
 FORBIDDEN_ALL = (
     ("old account gosidehustlesisi", re.compile(r"gosidehustlesisi")),
@@ -48,7 +52,7 @@ FORBIDDEN_ALL = (
      re.compile(r"github\.com/snapaiarchitect/genai-engineering", re.I)),
 )
 EMPTY_HREF = re.compile(r"""href\s*=\s*["']#["']""")
-SKIP_DIRS = {".git", "node_modules", ".github"}
+SKIP_DIRS = {".git", "node_modules", ".github", "_site"}
 SKIP_SCHEMES = ("http:", "https:", "//", "mailto:", "tel:", "javascript:",
                 "data:", "sms:", "blob:", "about:")
 EXACT_VERSION = re.compile(r"(?<![\d.])\d+\.\d+\.\d+(?![\d])")
@@ -315,10 +319,11 @@ def selftest():
                 ("old-account", '<a href="https://github.com/gosidehustlesisi">x</a>'),
                 ("gmail", '<a href="mailto:someone@gmail.com">x</a>'),
                 ("private-repo", '<a href="https://github.com/EVO3-Ecosystem/ai-architect">x</a>'),
-                ("side-hustle", '<a href="side-hustle.html">x</a>')):
+                ("side-hustle", '<a href="side-hustle.html">x</a>'),
+                ("tracker-v3-label", '<p>Data as of 2026-11-13 (testing ground v3)</p>')):
             d = os.path.join(tmp, "f_" + label)
             write_tree(d, CLEAN)
-            target = "about.html" if label == "side-hustle" else "projects/p/index.html"
+            target = "about.html" if label in ("side-hustle", "tracker-v3-label") else "projects/p/index.html"
             write_tree(d, {target: content})
             r = {f[0] for f in check(d)}
             # side-hustle.html also fails LOCAL_REF (file missing); both are expected
