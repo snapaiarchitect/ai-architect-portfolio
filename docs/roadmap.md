@@ -1,10 +1,10 @@
 # Portfolio roadmap
 
-Last updated 2026-11-18. Items are ordered within each group; nothing here is a promise of dates.
+Last updated 2026-12-03. Items are ordered within each group; nothing here is a promise of dates.
 
 ## Featured now
-1. GMI Savings Tracker (ten tab cards and the live demo).
-2. GenAI Engineering (`snapaiarchitect/genai-engineering`), figures quoted from its generated README.
+1. GMI Savings Tracker, release 4.0.0 (data as of 2026-11-19): ten tab cards and the live demo, which has all 11 tabs including the Executive walkthrough.
+2. GenAI Engineering (repository private for now), figures quoted from its generated README.
 3. Mobility Data Analytics (`snapaiarchitect/mobility-data`), shown as "refresh pending" with no figures.
 
 ## Next
